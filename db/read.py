@@ -307,7 +307,7 @@ def get_formula_select(product_code):
 
     cur.execute(f"""
         SELECT index_no, form_id, customer, prod_code, prod_color, dosage, ld
-        FROM {schema}.tbl_formula01
+        FROM {schema}.view_formula
         WHERE prod_code = %s 
         ORDER BY form_id DESC
     """, (product_code,))
@@ -322,7 +322,7 @@ def get_formula_materials(form_id):
     conn = get_connection()
     cur = conn.cursor()
 
-    cur.execute(f"SELECT material_code, concentration FROM {schema}.tbl_formula02 WHERE form_id = %s ORDER BY sequence_no ASC",
+    cur.execute(f"SELECT material_code, concentration FROM {schema}.view_formula_items WHERE form_id = %s ORDER BY sequence_no ASC",
                 (form_id,))
     records = cur.fetchall()
 

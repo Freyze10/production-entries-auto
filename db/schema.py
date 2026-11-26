@@ -39,71 +39,71 @@ def create_table():
     """)
     cursor.execute(f"CREATE INDEX IF NOT EXISTS idx_user_role_id ON {schema}.tbl_user(role_id);")
     cursor.execute(f"CREATE INDEX IF NOT EXISTS idx_user_hostname ON {schema}.tbl_user(hostname);")
+    #
+    # # 3. Formula Header (Converted to BOOLEAN)
+    # cursor.execute(f"""
+    #     CREATE TABLE IF NOT EXISTS {schema}.tbl_formula01(
+    #         form_id INT PRIMARY KEY,
+    #         index_no VARCHAR(22),
+    #         date DATE,
+    #         customer VARCHAR(62),
+    #         prod_code VARCHAR(22) NOT NULL,
+    #         prod_color VARCHAR(62),
+    #         dosage DECIMAL(12,6),
+    #         total_concentration DECIMAL(12,6),
+    #         ld DECIMAL(12,6),
+    #         mix_time VARCHAR(22),
+    #         resin VARCHAR(36),
+    #         application VARCHAR(36),
+    #         colormatch_no VARCHAR(8),
+    #         colormatch_date date,
+    #         notes VARCHAR(256),
+    #         date_time VARCHAR(32),
+    #         is_deleted BOOLEAN DEFAULT FALSE,
+    #         is_used BOOLEAN DEFAULT FALSE
+    #     )
+    # """)
+    # cursor.execute(f"CREATE INDEX IF NOT EXISTS idx_formula01_prod_code ON {schema}.tbl_formula01(prod_code);")
+    # cursor.execute(f"CREATE INDEX IF NOT EXISTS idx_formula01_customer ON {schema}.tbl_formula01(customer);")
+    # cursor.execute(f"CREATE INDEX IF NOT EXISTS idx_formula01_date ON {schema}.tbl_formula01(date);")
+    # cursor.execute(f"CREATE INDEX IF NOT EXISTS idx_formula01_colormatch_no ON {schema}.tbl_formula01(colormatch_no);")
+    #
+    # # Partial Index for Booleans
+    # cursor.execute(f"""
+    #         CREATE INDEX IF NOT EXISTS idx_formula01_active
+    #         ON {schema}.tbl_formula01(prod_code, customer, date)
+    #         WHERE is_deleted = FALSE;
+    # """)
+    #
+    # # 4. Formula Encode (Added UNIQUE(form_id) for UPSERT)
+    # cursor.execute(f"""
+    #     CREATE TABLE IF NOT EXISTS {schema}.tbl_formula_encode(
+    #         encode_id SERIAL PRIMARY KEY,
+    #         form_id INT UNIQUE,
+    #         match_by VARCHAR(128),
+    #         encoded_by VARCHAR(128),
+    #         updated_by VARCHAR(128),
+    #         FOREIGN KEY (form_id) REFERENCES {schema}.tbl_formula01(form_id)
+    #     )
+    # """)
+    # cursor.execute(f"CREATE INDEX IF NOT EXISTS idx_formula_encode_form_id ON {schema}.tbl_formula_encode(form_id);")
 
-    # 3. Formula Header (Converted to BOOLEAN)
-    cursor.execute(f"""
-        CREATE TABLE IF NOT EXISTS {schema}.tbl_formula01(
-            form_id INT PRIMARY KEY,  
-            index_no VARCHAR(22),
-            date DATE,
-            customer VARCHAR(62),
-            prod_code VARCHAR(22) NOT NULL,
-            prod_color VARCHAR(62),
-            dosage DECIMAL(12,6),
-            total_concentration DECIMAL(12,6),
-            ld DECIMAL(12,6),
-            mix_time VARCHAR(22),
-            resin VARCHAR(36),
-            application VARCHAR(36),
-            colormatch_no VARCHAR(8),
-            colormatch_date date,
-            notes VARCHAR(256),
-            date_time VARCHAR(32),
-            is_deleted BOOLEAN DEFAULT FALSE,
-            is_used BOOLEAN DEFAULT FALSE
-        )
-    """)
-    cursor.execute(f"CREATE INDEX IF NOT EXISTS idx_formula01_prod_code ON {schema}.tbl_formula01(prod_code);")
-    cursor.execute(f"CREATE INDEX IF NOT EXISTS idx_formula01_customer ON {schema}.tbl_formula01(customer);")
-    cursor.execute(f"CREATE INDEX IF NOT EXISTS idx_formula01_date ON {schema}.tbl_formula01(date);")
-    cursor.execute(f"CREATE INDEX IF NOT EXISTS idx_formula01_colormatch_no ON {schema}.tbl_formula01(colormatch_no);")
-
-    # Partial Index for Booleans
-    cursor.execute(f"""
-            CREATE INDEX IF NOT EXISTS idx_formula01_active 
-            ON {schema}.tbl_formula01(prod_code, customer, date) 
-            WHERE is_deleted = FALSE;
-    """)
-
-    # 4. Formula Encode (Added UNIQUE(form_id) for UPSERT)
-    cursor.execute(f"""
-        CREATE TABLE IF NOT EXISTS {schema}.tbl_formula_encode(
-            encode_id SERIAL PRIMARY KEY,
-            form_id INT UNIQUE, 
-            match_by VARCHAR(128),
-            encoded_by VARCHAR(128),
-            updated_by VARCHAR(128),
-            FOREIGN KEY (form_id) REFERENCES {schema}.tbl_formula01(form_id)
-        )
-    """)
-    cursor.execute(f"CREATE INDEX IF NOT EXISTS idx_formula_encode_form_id ON {schema}.tbl_formula_encode(form_id);")
-
-    # 5. Formula Details (Added UNIQUE constraint on form_id & sequence_no)
-    cursor.execute(f"""
-        CREATE TABLE IF NOT EXISTS {schema}.tbl_formula02(
-            id SERIAL PRIMARY KEY,
-            form_id INT,
-            sequence_no INT,
-            material_code VARCHAR(32),
-            concentration DECIMAL(12,6),
-            is_deleted BOOLEAN DEFAULT FALSE,
-            FOREIGN KEY (form_id) REFERENCES {schema}.tbl_formula01(form_id),
-            UNIQUE (form_id, sequence_no)
-        )
-    """)
-    cursor.execute(f"CREATE INDEX IF NOT EXISTS idx_formula02_form_id ON {schema}.tbl_formula02(form_id);")
-    cursor.execute(f"CREATE INDEX IF NOT EXISTS idx_formula02_material_code ON {schema}.tbl_formula02(material_code);")
-    cursor.execute(f"CREATE INDEX IF NOT EXISTS idx_formula02_form_seq ON {schema}.tbl_formula02(form_id, sequence_no);")
+    # # 5. Formula Details (Added UNIQUE constraint on form_id & sequence_no)
+    # cursor.execute(f"""
+    #     CREATE TABLE IF NOT EXISTS {schema}.tbl_formula02(
+    #         id SERIAL PRIMARY KEY,
+    #         form_id INT,
+    #         sequence_no INT,
+    #         material_code VARCHAR(32),
+    #         concentration DECIMAL(12,6),
+    #         is_deleted BOOLEAN DEFAULT FALSE,
+    #         FOREIGN KEY (form_id) REFERENCES {schema}.tbl_formula01(form_id),
+    #         UNIQUE (form_id, sequence_no)
+    #     )
+    # """)
+    # cursor.execute(f"CREATE INDEX IF NOT EXISTS idx_formula02_form_id ON {schema}.tbl_formula02(form_id);")
+    # cursor.execute(f"CREATE INDEX IF NOT EXISTS idx_formula02_material_code ON {schema}.tbl_formula02(material_code);")
+    # cursor.execute(f"CREATE INDEX IF NOT EXISTS idx_formula02_form_seq ON {schema}.tbl_formula02(form_id, sequence_no);")
 
     # 6. Production Header
     cursor.execute(f"""

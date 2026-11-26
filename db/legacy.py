@@ -21,8 +21,8 @@ DB_CONFIG = {
 temp_conn.close()
 
 DBF_BASE_PATH = r'\\192.168.1.13\SYSTEM-NEW-OLD'
-FORMULA_PRIMARY_DBF_PATH = os.path.join(DBF_BASE_PATH, 'tbl_formula01.dbf')
-FORMULA_ITEMS_DBF_PATH = os.path.join(DBF_BASE_PATH, 'tbl_formula02.dbf')
+# FORMULA_PRIMARY_DBF_PATH = os.path.join(DBF_BASE_PATH, 'tbl_formula01.dbf')
+# FORMULA_ITEMS_DBF_PATH = os.path.join(DBF_BASE_PATH, 'tbl_formula02.dbf')
 PRODUCTION_PRIMARY_DBF_PATH = os.path.join(DBF_BASE_PATH, 'tbl_prod01.dbf')
 PRODUCTION_ITEMS_DBF_PATH = os.path.join(DBF_BASE_PATH, 'tbl_prod02.dbf')
 RM_WH = os.path.join(DBF_BASE_PATH, 'tbl_rm_wh.dbf')
@@ -124,17 +124,17 @@ class Sync(QObject):
             items_by_uid = collections.defaultdict(list)
             items_by_prod_id = collections.defaultdict(list)
 
-            # 1. READ FORMULA ITEMS
-            dbf_f_items = dbfread.DBF(FORMULA_ITEMS_DBF_PATH, encoding='latin1', char_decode_errors='ignore')
-            for item in dbf_f_items:
-                uid = _to_int(item.get('T_UID'))
-                if uid is None: continue
-                items_by_uid[uid].append({
-                    "uid": uid, "seq": _to_int(item.get('T_SEQ')),
-                    "material_code": _to_str(item.get('T_MATCODE')),
-                    "concentration": _to_float(item.get('T_CON')),
-                    "is_deleted": _to_bool(item.get('T_DELETED'))
-                })
+            # # 1. READ FORMULA ITEMS
+            # dbf_f_items = dbfread.DBF(FORMULA_ITEMS_DBF_PATH, encoding='latin1', char_decode_errors='ignore')
+            # for item in dbf_f_items:
+            #     uid = _to_int(item.get('T_UID'))
+            #     if uid is None: continue
+            #     items_by_uid[uid].append({
+            #         "uid": uid, "seq": _to_int(item.get('T_SEQ')),
+            #         "material_code": _to_str(item.get('T_MATCODE')),
+            #         "concentration": _to_float(item.get('T_CON')),
+            #         "is_deleted": _to_bool(item.get('T_DELETED'))
+            #     })
 
             # 2. READ PRODUCTION ITEMS
             dbf_p_items = dbfread.DBF(PRODUCTION_ITEMS_DBF_PATH, encoding='latin1', char_decode_errors='ignore')
@@ -155,24 +155,24 @@ class Sync(QObject):
             self.progress.emit("Phase 2/3: Mapping primary records...")
 
             primary_recs = []
-            dbf_primary = dbfread.DBF(FORMULA_PRIMARY_DBF_PATH, encoding='latin1', char_decode_errors='ignore')
-            for r in dbf_primary:
-                uid = _to_int(r.get('T_UID'))
-                if uid is None: continue
-                primary_recs.append({
-                    "uid": uid, "index_no": _to_str(r.get('T_INDEX')),
-                    "date": r.get('T_DATE'), "customer": _to_str(r.get('T_CUSTOMER')),
-                    "prod_code": _to_str(r.get('T_PRODCODE')), "prod_color": _to_str(r.get('T_PRODCOLO')),
-                    "dosage": _to_float(r.get('T_DOSAGE')), "ld": _to_float(r.get('T_LD')),
-                    "total_concentration": _to_float(r.get('T_TOTALCON')), "mix_time": _to_str(r.get('T_MIX')),
-                    "resin": _to_str(r.get('T_RESIN')), "application": _to_str(r.get('T_APP')),
-                    "cm_num": _to_str(r.get('T_CMNUM')),
-                    "cm_date": r.get('T_CMDATE') if _is_valid_date(r.get('T_CMDATE')) else None,
-                    "notes": _to_str(r.get('T_REM')), "date_time": _to_str(r.get('T_UDATE')),
-                    "is_deleted": _to_bool(r.get('T_DELETED')), "is_used": _to_bool(r.get('T_USED')),
-                    "matched_by": _to_str(r.get('T_MATCHBY')), "encoded_by": _to_str(r.get('T_ENCODEB')),
-                    "updated_by": _to_str(r.get('T_UPDATEBY'))
-                })
+            # dbf_primary = dbfread.DBF(FORMULA_PRIMARY_DBF_PATH, encoding='latin1', char_decode_errors='ignore')
+            # for r in dbf_primary:
+            #     uid = _to_int(r.get('T_UID'))
+            #     if uid is None: continue
+            #     primary_recs.append({
+            #         "uid": uid, "index_no": _to_str(r.get('T_INDEX')),
+            #         "date": r.get('T_DATE'), "customer": _to_str(r.get('T_CUSTOMER')),
+            #         "prod_code": _to_str(r.get('T_PRODCODE')), "prod_color": _to_str(r.get('T_PRODCOLO')),
+            #         "dosage": _to_float(r.get('T_DOSAGE')), "ld": _to_float(r.get('T_LD')),
+            #         "total_concentration": _to_float(r.get('T_TOTALCON')), "mix_time": _to_str(r.get('T_MIX')),
+            #         "resin": _to_str(r.get('T_RESIN')), "application": _to_str(r.get('T_APP')),
+            #         "cm_num": _to_str(r.get('T_CMNUM')),
+            #         "cm_date": r.get('T_CMDATE') if _is_valid_date(r.get('T_CMDATE')) else None,
+            #         "notes": _to_str(r.get('T_REM')), "date_time": _to_str(r.get('T_UDATE')),
+            #         "is_deleted": _to_bool(r.get('T_DELETED')), "is_used": _to_bool(r.get('T_USED')),
+            #         "matched_by": _to_str(r.get('T_MATCHBY')), "encoded_by": _to_str(r.get('T_ENCODEB')),
+            #         "updated_by": _to_str(r.get('T_UPDATEBY'))
+            #     })
 
             prod_recs = []
             dbf_prod = dbfread.DBF(PRODUCTION_PRIMARY_DBF_PATH, encoding='latin1', char_decode_errors='ignore')
@@ -210,27 +210,27 @@ class Sync(QObject):
             with engine.connect() as conn:
                 with conn.begin():
                     # --- 1. FORMULA SYNC ---
-                    if primary_recs:
-                        bulk_upsert(conn, "tbl_formula01",
-                                    [("form_id", "uid"),
-                                     "index_no", "date", "customer", "prod_code", "prod_color", "dosage",
-                                     "total_concentration", "ld", "mix_time", "resin", "application",
-                                     ("colormatch_no", "cm_num"), ("colormatch_date", "cm_date"),
-                                     "notes", "date_time", "is_deleted", "is_used"],
-                                    primary_recs, ["form_id"],
-                                    ["customer", "is_deleted", "is_used", "notes"])
-
-                        bulk_upsert(conn, "tbl_formula_encode",
-                                    [("form_id", "uid"), ("match_by", "matched_by"), "encoded_by", "updated_by"],
-                                    primary_recs, ["form_id"],
-                                    ["match_by", "encoded_by", "updated_by"])
-
-                        all_f_items = [i for r in primary_recs for i in items_by_uid.get(r['uid'], [])]
-                        bulk_upsert(conn, "tbl_formula02",
-                                    [("form_id", "uid"), ("sequence_no", "seq"), "material_code",
-                                     "concentration", "is_deleted"],
-                                    all_f_items, ["form_id", "sequence_no"],
-                                    ["material_code", "concentration", "is_deleted"])
+                    # if primary_recs:
+                    #     bulk_upsert(conn, "tbl_formula01",
+                    #                 [("form_id", "uid"),
+                    #                  "index_no", "date", "customer", "prod_code", "prod_color", "dosage",
+                    #                  "total_concentration", "ld", "mix_time", "resin", "application",
+                    #                  ("colormatch_no", "cm_num"), ("colormatch_date", "cm_date"),
+                    #                  "notes", "date_time", "is_deleted", "is_used"],
+                    #                 primary_recs, ["form_id"],
+                    #                 ["customer", "is_deleted", "is_used", "notes"])
+                    #
+                    #     bulk_upsert(conn, "tbl_formula_encode",
+                    #                 [("form_id", "uid"), ("match_by", "matched_by"), "encoded_by", "updated_by"],
+                    #                 primary_recs, ["form_id"],
+                    #                 ["match_by", "encoded_by", "updated_by"])
+                    #
+                    #     all_f_items = [i for r in primary_recs for i in items_by_uid.get(r['uid'], [])]
+                    #     bulk_upsert(conn, "tbl_formula02",
+                    #                 [("form_id", "uid"), ("sequence_no", "seq"), "material_code",
+                    #                  "concentration", "is_deleted"],
+                    #                 all_f_items, ["form_id", "sequence_no"],
+                    #                 ["material_code", "concentration", "is_deleted"])
 
                     # --- 2. PRODUCTION SYNC ---
                     if prod_recs:
