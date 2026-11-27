@@ -26,6 +26,7 @@ import logging
 import os
 import threading
 import time
+import psycopg2
 from collections import defaultdict
 
 from PyQt6.QtWidgets import QMessageBox
@@ -45,12 +46,14 @@ log = logging.getLogger(__name__)
 # ==========================================
 # While False, validation always passes.
 STOCK_DB_READY = True
-MIN_PROD_ID = 103950
+MIN_PROD_ID = 104000
 
 # --- PostgreSQL objects (schemas come from .env) ---
 PRODUCTION_SCHEMA = os.environ.get('PRODUCTION_SCHEMA')   # tbl_production01 / tbl_production02
 VIEW_SCHEMA = os.environ.get('VIEW_SCHEMA')               # view_adjusted_ending_overall / view_encoded_prep (set this in .env)
-STOCK_VIEW = "view_adjusted_ending_overall"        # view A
+STOCK_DB_NAME = "RMManagementSystemDB"                # case-sensitive, exactly as created
+STOCK_SCHEMA = os.environ.get('STOCK_SCHEMA', 'public')  # schema of the view inside that database
+STOCK_VIEW = "view_adjusted_ending_overall"       # view A
 STOCK_CODE_COL = "rmcode"
 STOCK_QTY_COL = "overall_qty"
 EXCLUDE_VIEW = "view_encoded_prep"           # view B
@@ -66,6 +69,17 @@ DBF_CACHE_SECONDS = 300                  # how long a scanned prep_id -> prod_id
 
 SERVER_UNREACHABLE_MSG = "System server is unreachable. Please try again later."
 
+
+def get_stock_connection():
+    """Connection to the stock database (read-only use)."""
+    return psycopg2.connect(
+        host=os.environ.get('DB_HOST'),
+        port=os.environ.get('DB_PORT', 5432),
+        dbname=STOCK_DB_NAME,
+        user=os.environ.get('DB_USER'),
+        password=os.environ.get('DB_PASSWORD'),
+        connect_timeout=10,
+    )
 
 class StockCheckError(Exception):
     """A blocking problem that is not a simple 'insufficient stock' list."""
@@ -228,23 +242,32 @@ def get_excluded_prod_ids(cur):
     return ids
 
 
-def fetch_stock_on_hand(cur, material_names):
-    """{MATERIAL_NAME: stock} from view A. Materials not in the view are left out."""
+def fetch_stock_on_hand(material_names):
+    """{MATERIAL_NAME: stock} from view A (RMManagementSystemDB)."""
     if not material_names:
         return {}
 
-    cur.execute(
-        f"""
-        SELECT UPPER(TRIM("{STOCK_CODE_COL}")) AS code, "{STOCK_QTY_COL}"
-        FROM {VIEW_SCHEMA}."{STOCK_VIEW}"
-        WHERE UPPER(TRIM("{STOCK_CODE_COL}")) = ANY(%s)
-        """,
-        (list(material_names),),
-    )
-    stock = defaultdict(float)
-    for code, qty in cur.fetchall():
-        stock[code] += float(qty or 0)
-    return dict(stock)
+    conn = get_stock_connection()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                f"""
+                SELECT UPPER(TRIM("{STOCK_CODE_COL}")) AS code, "{STOCK_QTY_COL}"
+                FROM {STOCK_SCHEMA}."{STOCK_VIEW}"
+                WHERE UPPER(TRIM("{STOCK_CODE_COL}")) = ANY(%s)
+                """,
+                (list(material_names),),
+            )
+            stock = defaultdict(float)
+            for code, qty in cur.fetchall():
+                stock[code] += float(qty or 0)
+            return dict(stock)
+    finally:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        conn.close()
 
 
 def fetch_reserved(cur, material_names, excluded_ids, current_prod_id):
@@ -311,15 +334,6 @@ def print_all_available_stocks():
 
                 cur.execute(
                     f"""
-                    SELECT UPPER(TRIM("{STOCK_CODE_COL}")) AS code, SUM("{STOCK_QTY_COL}")
-                    FROM {VIEW_SCHEMA}."{STOCK_VIEW}"
-                    GROUP BY 1
-                    """
-                )
-                stock = {code: float(qty or 0) for code, qty in cur.fetchall() if code}
-
-                cur.execute(
-                    f"""
                     SELECT UPPER(TRIM(p2.material_code)) AS code,
                            SUM(p2.total_weight) AS reserved,
                            ARRAY_AGG(DISTINCT p2.prod_id ORDER BY p2.prod_id) AS holders
@@ -346,6 +360,24 @@ def print_all_available_stocks():
                 conn.close()
             except Exception:
                 pass
+
+        sconn = get_stock_connection()
+        try:
+            with sconn.cursor() as scur:
+                scur.execute(
+                    f"""
+                    SELECT UPPER(TRIM("{STOCK_CODE_COL}")) AS code, SUM("{STOCK_QTY_COL}")
+                    FROM {STOCK_SCHEMA}."{STOCK_VIEW}"
+                    GROUP BY 1
+                    """
+                )
+                stock = {code: float(qty or 0) for code, qty in scur.fetchall() if code}
+        finally:
+            try:
+                sconn.rollback()
+            except Exception:
+                pass
+            sconn.close()
 
         rows = []
         for code, on_hand in stock.items():
@@ -420,7 +452,7 @@ def validate_stock(table, prod_id_raw, is_update, ignore_unlisted=False):
                 return True, []
 
             names = list(required.keys())
-            stock = fetch_stock_on_hand(cur, names)
+            stock = fetch_stock_on_hand(names)
             reserved = fetch_reserved(cur, names, excluded, prod_id)
     finally:
         try:

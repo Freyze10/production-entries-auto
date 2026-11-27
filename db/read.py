@@ -654,8 +654,8 @@ def get_fginv_passed_records():
     try:
         schema = get_fg_schema()
         query = f"""
-            SELECT product_code, lot_number, current_balance, location, bag_box_number
-            FROM {schema}.view_fginv_passed
+            SELECT product_code, lot_number, theoretical_balance, location, bag_box_number
+            FROM {schema}.view_fginv_passed_theoretical
             ORDER BY product_code ASC;
         """
         cur.execute(query)
@@ -676,8 +676,8 @@ def get_fginv_failed_records():
     try:
         schema = get_fg_schema()
         query = f"""
-            SELECT product_code, lot_number, current_balance, location, bag_box_number
-            FROM {schema}.view_fginv_failed
+            SELECT product_code, lot_number, theoretical_balance, location, bag_box_number
+            FROM {schema}.view_fginv_failed_theoretical
             ORDER BY product_code ASC;
         """
         cur.execute(query)
