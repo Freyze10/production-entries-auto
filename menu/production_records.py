@@ -1,7 +1,9 @@
-from PyQt6.QtCore import Qt, QThread
+import datetime
+
+from PyQt6.QtCore import Qt, QThread, QDate
 from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import QWidget, QVBoxLayout, QFrame, QHBoxLayout, QLabel, QLineEdit, QPushButton, QTableView, \
-    QHeaderView, QMenu, QMessageBox, QComboBox, QSizePolicy
+    QHeaderView, QMenu, QMessageBox, QComboBox, QSizePolicy, QDateEdit
 import qtawesome as fa
 from PyQt6.QtCore import pyqtSignal
 
@@ -13,6 +15,7 @@ from util.audit_record_colors import RowColorDelegate
 from util.debounce import finished_typing
 from util.field_format import setup_auto_completers
 from util.loading import LoadingDialog
+from util.production_export import export_production_range
 from util.stock_check import print_all_available_stocks
 
 
@@ -25,7 +28,6 @@ class ProductionRecords(QWidget):
         super().__init__()
         self.mac_address = mac_address
         self.init_ui()
-
 
     def init_ui(self):
         self.setup_ui()
@@ -161,13 +163,39 @@ class ProductionRecords(QWidget):
         details_layout.addWidget(self.details_table, stretch=1)
         main_layout.addWidget(details_card, stretch=3)
 
-        controls_layout =QHBoxLayout()
+        controls_layout = QHBoxLayout()
         controls_layout.setSpacing(10)
 
         self.btn_cancelled = QPushButton("Cancelled", objectName="DangerButton")
         self.btn_cancelled.setIcon(fa.icon('mdi.cancel', color='white'))
         self.btn_cancelled.clicked.connect(self.btn_cancel_clicked)
         controls_layout.addWidget(self.btn_cancelled)
+
+        # --- Export: date range + button (password is asked by export_production_range) ---
+        controls_layout.addSpacing(20)
+        controls_layout.addWidget(QLabel("Export From:"))
+
+        today = QDate.currentDate()
+        self.export_from_date = QDateEdit(QDate(today.year(), today.month(), 1))
+        self.export_from_date.setCalendarPopup(True)
+        self.export_from_date.calendarWidget().setMinimumWidth(320)
+        self.export_from_date.setDisplayFormat("MM/dd/yyyy")
+        self.export_from_date.setFixedWidth(140)
+        controls_layout.addWidget(self.export_from_date)
+
+        controls_layout.addWidget(QLabel("To:"))
+
+        self.export_to_date = QDateEdit(today)
+        self.export_to_date.setCalendarPopup(True)
+        self.export_to_date.calendarWidget().setMinimumWidth(320)
+        self.export_to_date.setDisplayFormat("MM/dd/yyyy")
+        self.export_to_date.setFixedWidth(140)
+        controls_layout.addWidget(self.export_to_date)
+
+        self.btn_export = QPushButton("Export", objectName="PrimaryButton")
+        self.btn_export.setIcon(fa.icon('fa5s.file-excel', color='white'))
+        self.btn_export.clicked.connect(self.export_records)
+        controls_layout.addWidget(self.btn_export)
 
         controls_layout.addStretch()
 
@@ -182,6 +210,12 @@ class ProductionRecords(QWidget):
         controls_layout.addWidget(self.btn_refresh)
 
         main_layout.addLayout(controls_layout)
+
+    def export_records(self):
+        """Export button: hands the date range to production_export, which asks for the password first."""
+        date_from = self.export_from_date.date().toPyDate()
+        date_to = self.export_to_date.date().toPyDate()
+        export_production_range(self, date_from, date_to)
 
     def filter_production(self):
         PRODUCTION_COL_MAP = {
@@ -311,9 +345,9 @@ class ProductionRecords(QWidget):
         # elif action == view_manual_dc:
         #     self.view_manual_dc(prod_id)
 
-
     def view_manual(self, prod_id):
         self.go_to_manual_entry.emit(prod_id)
+
     def view_auto(self, prod_id):
         self.go_to_auto_entry.emit(prod_id)
 
